@@ -118,6 +118,7 @@ publishing {
 loom {
 	accessWidenerPath = file("src/main/resources/radial.accesswidener")
 }
+
 modrinth {
 	token = System.getenv("MODRINTH_TOKEN")
 	projectId = "radial-backported"
