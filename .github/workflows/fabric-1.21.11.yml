@@ -74,3 +74,39 @@ jobs:
               || gh release view "$tag" >/dev/null
           fi
           gh release upload "$tag" "$jar" --clobber
+      - name: Publish to Modrinth
+        if: github.event_name == 'push'
+        env:
+          MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
+        run: |
+          set -euo pipefail
+
+          if [ -z "${MODRINTH_TOKEN:-}" ]; then
+            echo "MODRINTH_TOKEN is not set; skipping Modrinth publish."
+            exit 0
+          fi
+
+          project="radial-backported"
+
+          if ! curl -fsS -H "Authorization: ${MODRINTH_TOKEN}" \
+            "https://api.modrinth.com/v2/project/${project}" >/dev/null; then
+            echo "Modrinth project ${project} not found or not accessible; skipping."
+            exit 0
+          fi
+
+          mod_version="$(grep -E '^mod_version=' gradle.properties | cut -d= -f2 | tr -d '\r')"
+
+          versions="$(curl -fsS -H "Authorization: ${MODRINTH_TOKEN}" \
+            "https://api.modrinth.com/v2/project/${project}/version")" || {
+            echo "Could not list existing Modrinth versions; skipping to avoid a duplicate upload."
+            exit 0
+          }
+
+          existing="$(printf '%s' "$versions" | jq -r --arg v "$mod_version" '.[] | select(.version_number == $v) | .id')"
+
+          if [ -n "$existing" ]; then
+            echo "Modrinth version ${mod_version} already exists; skipping."
+            exit 0
+          fi
+
+          ./gradlew modrinth --stacktrace --no-daemon
