@@ -74,6 +74,7 @@ jobs:
               || gh release view "$tag" >/dev/null
           fi
           gh release upload "$tag" "$jar" --clobber
+
       - name: Publish to Modrinth
         if: github.event_name == 'push'
         env:

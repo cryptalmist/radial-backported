@@ -112,6 +112,7 @@ publishing {
 loom {
 	accessWidenerPath = file("src/main/resources/radial.classtweaker")
 }
+
 modrinth {
 	token = System.getenv("MODRINTH_TOKEN")
 	projectId = "radial-backported"
@@ -119,7 +120,7 @@ modrinth {
 	versionName = "Radial Backported ${project.mod_version.tokenize('+')[0]} (Fabric ${project.minecraft_version})"
 	versionType = project.minecraft_version == "1.21.4" ? "beta" : "release"
 	changelog = "Backport of Radial ${project.mod_version.tokenize('+')[0]} for Minecraft ${project.minecraft_version}. See https://github.com/cryptalmist/radial-backported/releases"
-	uploadFile = remapJar
+	uploadFile = jar
 	gameVersions = [project.minecraft_version]
 	loaders = ["fabric"]
 	environment = "client_only"
