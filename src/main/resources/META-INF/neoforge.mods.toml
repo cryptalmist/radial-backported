@@ -1,13 +1,14 @@
 modLoader="javafml"
 loaderVersion="[4,)"
-issueTrackerURL="https://github.com/velolib/radial/issues"
-license="GPL-3.0"
+issueTrackerURL="https://github.com/cryptalmist/radial-backported/issues"
+license="GPL-3.0-only"
 
 [[mods]]
 modId="radial"
 version="${mod_version}"
-displayName="Radial"
-authors="velolib"
+displayName="Radial Backported"
+displayURL="https://modrinth.com/mod/radial-backported"
+authors="velolib, cryptalmist"
 description="A simple and opinionated Minecraft radial menu mod that works flawlessly out of the box."
 
 [[mixins]]
