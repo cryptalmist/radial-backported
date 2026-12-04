@@ -2,6 +2,7 @@ plugins {
 	id 'net.fabricmc.fabric-loom' version "${loom_version}"
 	id 'maven-publish'
 	id 'com.diffplug.spotless' version '8.9.0'
+	id 'com.modrinth.minotaur' version '2.10.0'
 }
 
 spotless {
@@ -110,4 +111,22 @@ publishing {
 
 loom {
 	accessWidenerPath = file("src/main/resources/radial.classtweaker")
+}
+modrinth {
+	token = System.getenv("MODRINTH_TOKEN")
+	projectId = "radial-backported"
+	versionNumber = project.mod_version
+	versionName = "Radial Backported ${project.mod_version.tokenize('+')[0]} (Fabric ${project.minecraft_version})"
+	versionType = project.minecraft_version == "1.21.4" ? "beta" : "release"
+	changelog = "Backport of Radial ${project.mod_version.tokenize('+')[0]} for Minecraft ${project.minecraft_version}. See https://github.com/cryptalmist/radial-backported/releases"
+	uploadFile = remapJar
+	gameVersions = [project.minecraft_version]
+	loaders = ["fabric"]
+	environment = "client_only"
+	dependencies {
+		required.project "fabric-api"
+		optional.project "yacl"
+		optional.project "malilib"
+		optional.project "modmenu"
+	}
 }
