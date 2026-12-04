@@ -106,6 +106,7 @@ publishing {
         // retrieving dependencies.
     }
 }
+
 modrinth {
     token = System.getenv("MODRINTH_TOKEN")
     projectId = "radial-backported"
