@@ -2,6 +2,7 @@ plugins {
     id 'java'
     id 'net.neoforged.moddev' version '2.0.147'
     id 'maven-publish'
+    id 'com.modrinth.minotaur' version '2.10.0'
 }
 
 version = project.mod_version
@@ -103,5 +104,21 @@ publishing {
         // Notice: This block does NOT have the same function as the block in the top level.
         // The repositories here will be used for publishing your artifact, not for
         // retrieving dependencies.
+    }
+}
+modrinth {
+    token = System.getenv("MODRINTH_TOKEN")
+    projectId = "radial-backported"
+    versionNumber = project.mod_version
+    versionName = "Radial Backported ${project.mod_version.tokenize('+')[0]} (NeoForge ${project.minecraft_version})"
+    versionType = "release"
+    changelog = "Backport of Radial ${project.mod_version.tokenize('+')[0]} for Minecraft ${project.minecraft_version} (NeoForge). See https://github.com/cryptalmist/radial-backported/releases"
+    uploadFile = jar
+    gameVersions = [project.minecraft_version]
+    loaders = ["neoforge"]
+    environment = "client_only"
+    dependencies {
+        optional.project "yacl"
+        optional.project "mafglib"
     }
 }
