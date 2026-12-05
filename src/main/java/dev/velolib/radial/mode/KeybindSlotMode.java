@@ -86,9 +86,11 @@ public class KeybindSlotMode extends IconEnabledSlotMode {
                     int keyCode = inputKey.getCode();
                     var dummyEvent = new KeyInput(keyCode, 0, 0);
                     client.keyboard.processF3(dummyEvent);
+                    // processF3 already ran; do not also dispatch a real F3 event or it double-toggles
+                    RadialClient.scheduleKeyPress(key, false);
+                } else {
+                    RadialClient.scheduleKeyPress(key);
                 }
-
-                RadialClient.scheduleKeyPress(key);
                 break;
             }
         }

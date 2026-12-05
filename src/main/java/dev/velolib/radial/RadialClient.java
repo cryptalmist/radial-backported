@@ -14,6 +14,7 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.input.KeyInput;
 import net.minecraft.client.option.KeyBinding;
 import net.minecraft.client.util.InputUtil;
 import net.minecraft.text.Text;
@@ -65,6 +66,7 @@ public class RadialClient implements ClientModInitializer {
         private int holdTicksLeft;
         private int releaseTicksLeft;
         private int queuedPresses;
+        private boolean releaseOnly;
     }
 
     public static void lockKey() {
@@ -83,13 +85,22 @@ public class RadialClient implements ClientModInitializer {
     }
 
     public static void scheduleKeyPress(KeyBinding key) {
+        scheduleKeyPress(key, true);
+    }
+
+    /**
+     * @param dispatchEvent whether keyboard-bound keys should also fire a real key event through
+     *     {@code Keyboard.onKey}. This is what mods listening to raw key input (e.g. Meteor's GUI
+     *     keybind) react to; setting a {@link KeyBinding}'s pressed state alone never reaches them.
+     */
+    public static void scheduleKeyPress(KeyBinding key, boolean dispatchEvent) {
         if (key == null) return;
 
         ScheduledKeyPress press = keyPressQueue.get(key);
         if (press == null) {
             press = new ScheduledKeyPress();
             keyPressQueue.put(key, press);
-            startKeyPress(key, press);
+            startKeyPress(key, press, dispatchEvent);
         } else {
             // The key is still busy with an earlier press; run this one after it is released
             press.queuedPresses++;
@@ -100,9 +111,23 @@ public class RadialClient implements ClientModInitializer {
         keyPressQueue.values().forEach(press -> press.queuedPresses = 0);
     }
 
-    private static void startKeyPress(KeyBinding key, ScheduledKeyPress press) {
-        KeyMappingAccessor accessor = (KeyMappingAccessor) key;
-        accessor.setTimesPressed(accessor.getTimesPressed() + 1);
+    private static void startKeyPress(KeyBinding key, ScheduledKeyPress press, boolean dispatchEvent) {
+        InputUtil.Key bound = KeyBindingHelper.getBoundKeyOf(key);
+        press.releaseOnly = dispatchEvent
+                && bound.getCategory() == InputUtil.Type.KEYSYM
+                && bound.getCode() != InputUtil.UNKNOWN_KEY.getCode();
+
+        if (press.releaseOnly) {
+            // Fire the real key event so event-driven mods and vanilla keybind handling see it.
+            // The press is not faked again below, only the delayed release.
+            MinecraftClient client = MinecraftClient.getInstance();
+            client.keyboard.onKey(
+                    client.getWindow().getHandle(), GLFW.GLFW_PRESS, new KeyInput(bound.getCode(), 0, 0));
+        } else {
+            KeyMappingAccessor accessor = (KeyMappingAccessor) key;
+            accessor.setTimesPressed(accessor.getTimesPressed() + 1);
+        }
+
         press.holdTicksLeft = KEY_HOLD_TICKS;
         press.releaseTicksLeft = KEY_RELEASE_TICKS;
     }
@@ -116,7 +141,7 @@ public class RadialClient implements ClientModInitializer {
             ScheduledKeyPress press = entry.getValue();
 
             if (press.holdTicksLeft > 0) {
-                key.setPressed(true);
+                if (!press.releaseOnly) key.setPressed(true);
                 press.holdTicksLeft--;
                 continue;
             }
@@ -130,8 +155,8 @@ public class RadialClient implements ClientModInitializer {
                 press.releaseTicksLeft--;
             } else {
                 press.queuedPresses--;
-                startKeyPress(key, press);
-                key.setPressed(true);
+                startKeyPress(key, press, true);
+                if (!press.releaseOnly) key.setPressed(true);
                 press.holdTicksLeft--;
             }
         }
