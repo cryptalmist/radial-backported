@@ -67,6 +67,7 @@ public class RadialClient implements ClientModInitializer {
         private int releaseTicksLeft;
         private int queuedPresses;
         private boolean releaseOnly;
+        private InputUtil.Key boundKey;
     }
 
     public static void lockKey() {
@@ -113,6 +114,7 @@ public class RadialClient implements ClientModInitializer {
 
     private static void startKeyPress(KeyBinding key, ScheduledKeyPress press, boolean dispatchEvent) {
         InputUtil.Key bound = KeyBindingHelper.getBoundKeyOf(key);
+        press.boundKey = bound;
         press.releaseOnly = dispatchEvent
                 && bound.getCategory() == InputUtil.Type.KEYSYM
                 && bound.getCode() != InputUtil.UNKNOWN_KEY.getCode();
@@ -144,6 +146,15 @@ public class RadialClient implements ClientModInitializer {
                 if (!press.releaseOnly) key.setPressed(true);
                 press.holdTicksLeft--;
                 continue;
+            }
+
+            if (press.releaseOnly) {
+                // Send the matching release so listeners see a full press/release pair
+                MinecraftClient client = MinecraftClient.getInstance();
+                client.keyboard.onKey(
+                        client.getWindow().getHandle(),
+                        GLFW.GLFW_RELEASE,
+                        new KeyInput(press.boundKey.getCode(), 0, 0));
             }
 
             key.setPressed(false);
